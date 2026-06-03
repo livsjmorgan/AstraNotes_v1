@@ -1,0 +1,17 @@
+{
+  "name": "astranotes",
+  "version": "1.0.0",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "env -u ELECTRON_RUN_AS_NODE electron .",
+    "reset-vault": "env -u ELECTRON_RUN_AS_NODE electron . --reset-vault",
+    "recover-notes": "env -u ELECTRON_RUN_AS_NODE electron . --recover-notes",
+    "test": "node --test test/noteStorage.test.js test/noteSearch.test.js test/noteSearchIndex.test.js test/noteHistory.test.js test/noteExport.test.js test/secureVault.test.js test/pluginRegistry.test.js test/renderer.integration.test.js",
+    "test:watch": "node --test --watch test/noteStorage.test.js test/noteSearch.test.js test/noteSearchIndex.test.js test/noteHistory.test.js test/noteExport.test.js test/secureVault.test.js test/pluginRegistry.test.js test/renderer.integration.test.js",
+    "test:benchmark": "node --test test/performance.benchmark.js"
+  },
+  "devDependencies": {
+    "electron": "41.5.0",
+    "jsdom": "^26.1.0"
+  }
+}

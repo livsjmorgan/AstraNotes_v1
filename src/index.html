@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AstraNotes</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell" data-shell>
+    <aside class="shell-sidebar" aria-label="Primary navigation">
+      <div class="shell-brand">
+        <span class="shell-brand-mark" aria-hidden="true">AN</span>
+        <span class="shell-brand-name">AstraNotes</span>
+      </div>
+      <nav class="shell-nav" aria-label="Sections">
+        <button type="button" class="shell-nav-item is-active" data-view="notes" aria-current="page">
+          Notes
+        </button>
+        <button type="button" class="shell-nav-item" data-view="settings">
+          Settings
+        </button>
+      </nav>
+    </aside>
+
+    <div class="shell-stage">
+      <header class="shell-toolbar">
+        <h1 class="shell-page-title" id="shell-page-title">Notes</h1>
+      </header>
+
+      <main class="shell-main">
+        <section
+          id="view-notes"
+          class="shell-view is-visible"
+          aria-labelledby="shell-page-title"
+          data-view-panel="notes"
+        >
+          <div class="notes-layout">
+            <div class="notes-panel notes-panel--editor card">
+              <h2 class="panel-heading" id="create-heading">New note</h2>
+              <div id="note-creator" class="note-creator">
+                <label for="note-title">Title</label>
+                <input type="text" id="note-title" class="input" placeholder="Note title" autocomplete="off">
+
+                <label for="note-content">Content</label>
+                <textarea id="note-content" class="textarea" placeholder="Write your note here..." rows="8"></textarea>
+
+                <div class="note-secure-option">
+                  <input type="checkbox" id="note-secure" disabled>
+                  <label for="note-secure">Secure note (encrypt content)</label>
+                </div>
+                <p id="secure-note-hint" class="secure-note-hint hint-box">
+                  Set a master password in Settings to enable secure notes.
+                </p>
+
+                <button type="button" id="save-note" class="btn btn--primary btn--block">Save Note</button>
+                <p id="save-feedback" class="feedback feedback--success" role="status" aria-live="polite" hidden></p>
+              </div>
+            </div>
+            <div class="notes-panel notes-panel--list card">
+              <h2 class="panel-heading" id="saved-heading">Saved notes</h2>
+              <div class="notes-export-bar">
+                <span class="notes-export-bar__label">Export</span>
+                <select id="export-format" class="select" aria-label="Export format">
+                  <option value="txt">Plain text</option>
+                  <option value="json">JSON</option>
+                </select>
+                <button type="button" id="export-selected" class="btn btn--secondary btn--sm">Export selected</button>
+                <button type="button" id="export-all" class="btn btn--secondary btn--sm">Export all</button>
+              </div>
+              <p id="export-feedback" class="feedback feedback--info" role="status" hidden></p>
+              <div class="search-field">
+                <label for="note-search" class="visually-hidden">Search notes</label>
+                <input type="search" id="note-search" class="input" placeholder="Search notes..." autocomplete="off">
+              </div>
+              <ul id="notes-container" class="notes-container"></ul>
+              <article id="note-detail" class="note-detail card--nested" hidden>
+                <div class="note-detail-header">
+                  <h3 id="note-detail-title" class="note-detail-title"></h3>
+                  <div class="note-detail-actions">
+                    <button type="button" id="note-detail-edit" class="btn btn--primary btn--sm note-detail-action-btn">Edit</button>
+                    <button type="button" id="note-detail-history" class="btn btn--secondary btn--sm note-detail-action-btn">History</button>
+                    <button type="button" id="note-detail-close" class="btn btn--ghost btn--sm note-detail-close">Close</button>
+                  </div>
+                </div>
+                <p id="note-detail-meta" class="note-item-meta"></p>
+                <p id="note-detail-edit-hint" class="note-detail-edit-hint hint-box" hidden></p>
+                <div id="note-detail-view">
+                  <div id="note-detail-body" class="note-detail-body"></div>
+                </div>
+                <form id="note-detail-edit-form" class="note-detail-edit-form" hidden>
+                  <label for="note-detail-edit-title">Title</label>
+                  <input type="text" id="note-detail-edit-title" class="input" autocomplete="off">
+                  <label for="note-detail-edit-content">Content</label>
+                  <textarea id="note-detail-edit-content" class="textarea" rows="8"></textarea>
+                  <div class="note-detail-actions">
+                    <button type="submit" id="note-detail-save" class="btn btn--primary">Save changes</button>
+                    <button type="button" id="note-detail-cancel" class="btn btn--secondary">Cancel</button>
+                  </div>
+                </form>
+                <div id="note-detail-history-panel" class="note-detail-history" hidden>
+                  <h4 class="note-detail-history-heading">Version history</h4>
+                  <ul id="note-detail-history-list" class="note-detail-history-list"></ul>
+                  <div id="note-detail-history-preview" class="note-detail-history-preview" hidden>
+                    <h5 id="note-detail-history-preview-title" class="note-detail-history-preview-title"></h5>
+                    <p id="note-detail-history-preview-meta" class="note-item-meta"></p>
+                    <div id="note-detail-history-preview-body" class="note-detail-body"></div>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section
+          id="view-settings"
+          class="shell-view"
+          aria-labelledby="settings-heading"
+          data-view-panel="settings"
+          hidden
+        >
+          <h2 class="panel-heading" id="settings-heading">Settings</h2>
+          <p class="shell-lead">
+            Secure notes encrypt content on this device. Your master password is never stored — only a verifier used to unlock the vault.
+          </p>
+
+          <section class="settings-card card" aria-labelledby="vault-settings-heading">
+            <h3 id="vault-settings-heading" class="settings-card-title">Secure notes vault</h3>
+            <p id="vault-status" class="vault-status"></p>
+            <p id="vault-feedback" class="feedback feedback--success" role="status" aria-live="polite" hidden></p>
+
+            <form id="vault-setup-form" class="vault-form">
+              <p class="vault-form-lead">Create a master password to enable optional secure notes.</p>
+              <label for="vault-setup-password">Master password</label>
+              <input type="password" id="vault-setup-password" class="input" autocomplete="new-password" minlength="8">
+
+              <label for="vault-setup-confirm">Confirm password</label>
+              <input type="password" id="vault-setup-confirm" class="input" autocomplete="new-password" minlength="8">
+
+              <button type="submit" class="btn btn--primary">Set master password</button>
+            </form>
+
+            <form id="vault-unlock-form" class="vault-form" hidden>
+              <label for="vault-unlock-password">Master password</label>
+              <input type="password" id="vault-unlock-password" class="input" autocomplete="current-password">
+
+              <button type="submit" class="btn btn--primary">Unlock vault</button>
+            </form>
+
+            <div id="vault-unlocked-panel" class="vault-unlocked-panel" hidden>
+              <button type="button" id="vault-lock-btn" class="btn btn--secondary">Lock vault</button>
+
+              <form id="vault-change-form" class="vault-form vault-form--nested">
+                <h4 class="vault-form-subtitle">Change master password</h4>
+                <label for="vault-change-current">Current password</label>
+                <input type="password" id="vault-change-current" class="input" autocomplete="current-password">
+
+                <label for="vault-change-new">New password</label>
+                <input type="password" id="vault-change-new" class="input" autocomplete="new-password" minlength="8">
+
+                <label for="vault-change-confirm">Confirm new password</label>
+                <input type="password" id="vault-change-confirm" class="input" autocomplete="new-password" minlength="8">
+
+                <button type="submit" class="btn btn--primary">Update master password</button>
+              </form>
+            </div>
+
+            <div id="vault-reset-panel" class="vault-reset-panel" hidden>
+              <p class="vault-form-lead">
+                Forgot your master password? Reset removes the vault and permanently deletes secure note content. Your other notes are kept.
+              </p>
+              <button type="button" id="vault-reset-btn" class="btn btn--danger">Reset vault</button>
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="app-dialog" class="app-dialog" hidden aria-modal="true" role="dialog" aria-labelledby="app-dialog-title">
+    <div class="app-dialog__backdrop"></div>
+    <div class="app-dialog__panel">
+      <h2 id="app-dialog-title" class="app-dialog__title">Confirm</h2>
+      <p id="app-dialog-message" class="app-dialog__message"></p>
+      <div class="app-dialog__actions">
+        <button type="button" id="app-dialog-cancel" class="btn btn--secondary">Cancel</button>
+        <button type="button" id="app-dialog-confirm" class="btn btn--primary">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="storagePaths.js"></script>
+  <script src="eventBus.js"></script>
+  <script src="uiDialog.js"></script>
+  <script src="secureVault.js"></script>
+  <script src="noteHistory.js"></script>
+  <script src="noteStorage.js"></script>
+  <script src="noteExport.js"></script>
+  <script src="noteSearchIndex.js"></script>
+  <script src="noteSearch.js"></script>
+  <script src="pluginRegistry.js"></script>
+  <script src="astraNotesCore.js"></script>
+  <script src="settings.js"></script>
+  <script src="shell.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>
