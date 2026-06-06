@@ -34,6 +34,14 @@ const exportFormatSelect = document.getElementById('export-format');
 const exportSelectedBtn = document.getElementById('export-selected');
 const exportAllBtn = document.getElementById('export-all');
 const exportFeedback = document.getElementById('export-feedback');
+const statTotalNotes = document.getElementById('stat-total-notes');
+const statSecureNotes = document.getElementById('stat-secure-notes');
+const noteDrawer = document.getElementById('note-drawer');
+const noteDrawerTitle = document.getElementById('note-drawer-title');
+const noteDrawerCloseBtn = document.getElementById('note-drawer-close');
+const noteDrawerBackdrop = document.getElementById('note-drawer-backdrop');
+const noteCreatorPanel = document.getElementById('note-creator');
+const newNoteBtn = document.getElementById('new-note-btn');
 
 /** How long the post-save confirmation stays visible (ms). */
 const FEEDBACK_MS = 3500;
@@ -54,6 +62,8 @@ let detailMode = 'view';
 let searchQuery = '';
 /** @type {Set<string>} */
 const selectedNoteIds = new Set();
+/** @type {'closed' | 'create' | 'detail'} */
+let drawerMode = 'closed';
 
 /* --- UI helpers (presentation only) --- */
 
@@ -191,10 +201,40 @@ function setDetailMode(mode) {
   noteDetailHistoryPreview.hidden = true;
 }
 
+function openCreateDrawer() {
+  drawerMode = 'create';
+  selectedNoteId = null;
+  detailMode = 'view';
+  if (noteDrawer) noteDrawer.hidden = false;
+  document.body.classList.add('note-drawer-open');
+  if (noteCreatorPanel) noteCreatorPanel.hidden = false;
+  if (noteDetailPanel) noteDetailPanel.hidden = true;
+  if (noteDrawerTitle) noteDrawerTitle.textContent = 'New note';
+  clearCreateForm();
+  refreshSecureNoteUi();
+}
+
+function openDetailDrawer() {
+  drawerMode = 'detail';
+  if (noteDrawer) noteDrawer.hidden = false;
+  document.body.classList.add('note-drawer-open');
+  if (noteCreatorPanel) noteCreatorPanel.hidden = true;
+  if (noteDetailPanel) noteDetailPanel.hidden = false;
+}
+
+function closeDrawer() {
+  drawerMode = 'closed';
+  if (noteDrawer) noteDrawer.hidden = true;
+  document.body.classList.remove('note-drawer-open');
+  if (noteCreatorPanel) noteCreatorPanel.hidden = true;
+  clearNoteDetail();
+  clearCreateForm();
+}
+
 function clearNoteDetail() {
   selectedNoteId = null;
   detailMode = 'view';
-  noteDetailPanel.hidden = true;
+  if (noteDetailPanel) noteDetailPanel.hidden = true;
   noteDetailTitle.textContent = '';
   noteDetailMeta.textContent = '';
   noteDetailBody.textContent = '';
@@ -248,8 +288,8 @@ async function resolveHistoryBody(entry) {
 }
 
 function scrollDetailIntoView() {
-  if (typeof noteDetailPanel.scrollIntoView === 'function') {
-    noteDetailPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (noteDrawer && typeof noteDrawer.scrollIntoView === 'function') {
+    noteDrawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 }
 
@@ -352,12 +392,14 @@ async function showNoteDetail(noteOrId) {
   const id = typeof noteOrId === 'string' ? noteOrId : noteOrId?.id;
   const note = getNoteById(id);
   if (!note) {
-    clearNoteDetail();
+    if (drawerMode === 'detail') closeDrawer();
+    else clearNoteDetail();
     return;
   }
 
   selectedNoteId = note.id;
-  noteDetailPanel.hidden = false;
+  openDetailDrawer();
+  if (noteDrawerTitle) noteDrawerTitle.textContent = note.title || '(Untitled)';
 
   if (detailMode === 'edit') {
     await enterEditMode(note);
@@ -415,7 +457,7 @@ function handleDeleteNote(note, event) {
     deleteNote(note.id);
     selectedNoteIds.delete(note.id);
     invalidateSearchIndex();
-    if (selectedNoteId === note.id) clearNoteDetail();
+    if (selectedNoteId === note.id) closeDrawer();
     renderNotesList();
   });
 }
@@ -497,6 +539,19 @@ function handleCancelEdit() {
  */
 let notesListRenderQueue = Promise.resolve();
 
+function updateNotesStats(notes) {
+  if (!statTotalNotes) return;
+
+  const total = notes.length;
+  const secure = notes.filter((note) => note.secure).length;
+
+  statTotalNotes.textContent = String(total);
+  statSecureNotes.textContent = String(secure);
+}
+
+const SECURE_BADGE_ICON =
+  '<svg class="note-secure-badge__icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+
 function renderNotesList() {
   notesListRenderQueue = notesListRenderQueue.then(() => renderNotesListInner());
   return notesListRenderQueue;
@@ -504,6 +559,7 @@ function renderNotesList() {
 
 async function renderNotesListInner() {
   const allNotes = loadNotes();
+  updateNotesStats(allNotes);
   notesContainer.innerHTML = '';
 
   const existingIds = new Set(allNotes.map((n) => n.id));
@@ -512,11 +568,12 @@ async function renderNotesListInner() {
   }
 
   const selectedStillExists = allNotes.some((n) => n.id === selectedNoteId);
-  if (!selectedStillExists) clearNoteDetail();
+  if (!selectedStillExists && drawerMode === 'detail') closeDrawer();
+  else if (!selectedStillExists) clearNoteDetail();
 
   if (allNotes.length === 0) {
     notesContainer.appendChild(
-      createEmptyState('📝', 'No notes yet', 'Create your first note in the panel on the left.')
+      createEmptyState('📝', 'No notes yet', 'Click + New Note to create your first note.')
     );
     return;
   }
@@ -575,7 +632,7 @@ async function renderNotesListInner() {
     if (note.secure) {
       const badge = document.createElement('span');
       badge.className = 'note-secure-badge';
-      badge.textContent = 'Secure';
+      badge.innerHTML = `${SECURE_BADGE_ICON}<span class="note-secure-badge__text">Secure</span>`;
       badge.setAttribute('aria-label', 'Secure note');
       titleRow.appendChild(badge);
     }
@@ -616,6 +673,7 @@ async function renderNotesListInner() {
     li.addEventListener('click', () => {
       selectedNoteId = note.id;
       detailMode = 'view';
+      showNoteDetail(note.id);
       renderNotesList();
     });
 
@@ -642,7 +700,7 @@ async function renderNotesListInner() {
   summary.textContent = `Showing ${pageNotes.length} of ${visibleNotes.length} notes (${allNotes.length} total)`;
   notesContainer.appendChild(summary);
 
-  if (selectedNoteId) {
+  if (selectedNoteId && drawerMode === 'detail') {
     showNoteDetail(selectedNoteId);
   }
 }
@@ -685,6 +743,7 @@ async function handleSaveNote() {
     );
     invalidateSearchIndex();
     resetListPagination();
+    closeDrawer();
     renderNotesList();
   } catch (error) {
     const message =
@@ -703,6 +762,29 @@ saveNoteButton.addEventListener('click', () => {
   handleSaveNote();
 });
 
+if (newNoteBtn) {
+  newNoteBtn.addEventListener('click', openCreateDrawer);
+}
+
+function handleDrawerClose() {
+  closeDrawer();
+  renderNotesList();
+}
+
+if (noteDrawerCloseBtn) {
+  noteDrawerCloseBtn.addEventListener('click', handleDrawerClose);
+}
+
+if (noteDrawerBackdrop) {
+  noteDrawerBackdrop.addEventListener('click', handleDrawerClose);
+}
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && drawerMode !== 'closed') {
+    handleDrawerClose();
+  }
+});
+
 noteSecureCheckbox.addEventListener('change', refreshSecureNoteUi);
 
 noteSearchInput.addEventListener('input', () => {
@@ -713,11 +795,6 @@ noteSearchInput.addEventListener('input', () => {
     renderNotesList();
     searchDebounceTimerId = null;
   }, SEARCH_DEBOUNCE_MS);
-});
-
-document.getElementById('note-detail-close').addEventListener('click', () => {
-  clearNoteDetail();
-  renderNotesList();
 });
 
 noteDetailEditBtn.addEventListener('click', async () => {
