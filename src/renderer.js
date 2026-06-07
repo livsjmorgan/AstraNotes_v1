@@ -34,8 +34,6 @@ const exportFormatSelect = document.getElementById('export-format');
 const exportSelectedBtn = document.getElementById('export-selected');
 const exportAllBtn = document.getElementById('export-all');
 const exportFeedback = document.getElementById('export-feedback');
-const statTotalNotes = document.getElementById('stat-total-notes');
-const statSecureNotes = document.getElementById('stat-secure-notes');
 const noteDrawer = document.getElementById('note-drawer');
 const noteDrawerTitle = document.getElementById('note-drawer-title');
 const noteDrawerCloseBtn = document.getElementById('note-drawer-close');
@@ -539,16 +537,6 @@ function handleCancelEdit() {
  */
 let notesListRenderQueue = Promise.resolve();
 
-function updateNotesStats(notes) {
-  if (!statTotalNotes) return;
-
-  const total = notes.length;
-  const secure = notes.filter((note) => note.secure).length;
-
-  statTotalNotes.textContent = String(total);
-  statSecureNotes.textContent = String(secure);
-}
-
 const SECURE_BADGE_ICON =
   '<svg class="note-secure-badge__icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
 
@@ -559,7 +547,6 @@ function renderNotesList() {
 
 async function renderNotesListInner() {
   const allNotes = loadNotes();
-  updateNotesStats(allNotes);
   notesContainer.innerHTML = '';
 
   const existingIds = new Set(allNotes.map((n) => n.id));
